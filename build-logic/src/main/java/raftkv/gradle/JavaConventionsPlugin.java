@@ -14,8 +14,9 @@ import org.gradle.api.provider.Provider;
 import org.gradle.api.tasks.compile.JavaCompile;
 import org.gradle.api.tasks.testing.Test;
 import org.gradle.jvm.toolchain.JavaLanguageVersion;
+import raftkv.gradle.rules.ModuleRulesPlugin;
 
-/** Settings shared by every Java module: toolchain, compiler flags and JUnit. */
+/** Settings shared by every Java module: toolchain, compiler flags, JUnit and the module rules check. */
 public final class JavaConventionsPlugin implements Plugin<Project> {
 
     private static final List<String> COMPILER_ARGS = List.of("-Xlint:all", "-Werror", "-parameters");
@@ -23,6 +24,7 @@ public final class JavaConventionsPlugin implements Plugin<Project> {
     @Override
     public void apply(Project project) {
         project.getPluginManager().apply(JavaLibraryPlugin.class);
+        project.getPluginManager().apply(ModuleRulesPlugin.class);
         var libs = Catalog.of(project);
 
         project.getExtensions().getByType(JavaPluginExtension.class)
