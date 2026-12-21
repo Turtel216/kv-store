@@ -7,3 +7,7 @@ dependencies {
     implementation(project(":proto"))
     runtimeOnly(libs.grpc.netty.shaded)
 }
+
+moduleRules {
+    protobufAllowed = true
+}

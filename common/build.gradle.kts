@@ -1,3 +1,3 @@
 plugins {
-    id("raftkv.java")
+    id("raftkv.pure-java")
 }

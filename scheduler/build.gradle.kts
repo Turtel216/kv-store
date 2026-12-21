@@ -17,3 +17,7 @@ dependencies {
     testImplementation(libs.testcontainers.postgresql)
     testImplementation(libs.testcontainers.junit)
 }
+
+moduleRules {
+    springAllowed = true
+}

@@ -11,3 +11,7 @@ dependencies {
     implementation(libs.micrometer.prometheus)
     runtimeOnly(libs.grpc.netty.shaded)
 }
+
+moduleRules {
+    protobufAllowed = true
+}

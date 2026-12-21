@@ -27,3 +27,7 @@ protobuf {
         }
     }
 }
+
+moduleRules {
+    protobufAllowed = true
+}
