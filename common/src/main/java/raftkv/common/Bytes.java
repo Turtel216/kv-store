@@ -5,12 +5,12 @@ import java.util.Arrays;
 import java.util.Objects;
 
 /**
- * An immutable sequence of bytes that compares by content.
+ * An immutable sequence of bytes that compares by content (RULE-4).
  *
- * <p>A raw {@code byte[]} inside a record compares by reference, so two equal commands would look different.
+ * A raw byte[] inside a record compares by reference, so two equal commands would look different.
  * This class copies on the way in and on the way out, so no caller can change it after the fact.
  *
- * <p>{@link #toString()} shows only the size. Keys and values must never end up in logs.
+ * Its text form shows only the size. Keys and values must never end up in logs.
  */
 public final class Bytes implements Comparable<Bytes> {
 
@@ -28,7 +28,7 @@ public final class Bytes implements Comparable<Bytes> {
         return bytes.length == 0 ? EMPTY : new Bytes(bytes.clone());
     }
 
-    /** Copies {@code length} bytes of {@code bytes}, starting at {@code offset}. */
+    /** Copies part of an array: length bytes, starting at offset. */
     public static Bytes copyOf(byte[] bytes, int offset, int length) {
         Objects.checkFromIndexSize(offset, length, bytes.length);
         return length == 0 ? EMPTY : new Bytes(Arrays.copyOfRange(bytes, offset, offset + length));
