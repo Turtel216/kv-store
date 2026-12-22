@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.stream.Stream;
 import raftkv.gradle.rules.ClassScanner.ScannedClass;
 
-/** The module rules from docs/design.md that the build can check. */
+/** The module rules that the build can check. */
 final class ModuleRules {
 
     static final String RULE_1 = "RULE-1";

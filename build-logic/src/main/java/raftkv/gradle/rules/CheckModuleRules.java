@@ -81,7 +81,7 @@ public abstract class CheckModuleRules extends DefaultTask {
             throw new GradleException(violations.stream()
                     .map(violation -> "  " + violation)
                     .collect(Collectors.joining(System.lineSeparator(),
-                            "Module rules broken (see docs/design.md, Module rules):" + System.lineSeparator(),
+                            "Module rules broken:" + System.lineSeparator(),
                             "")));
         }
     }

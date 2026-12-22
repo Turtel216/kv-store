@@ -35,7 +35,7 @@ public final class ModuleRulesPlugin implements Plugin<Project> {
 
         var task = project.getTasks().register("checkModuleRules", CheckModuleRules.class, check -> {
             check.setGroup(LifecycleBasePlugin.VERIFICATION_GROUP);
-            check.setDescription("Checks the module rules from docs/design.md.");
+            check.setDescription("Checks the module rules.");
             check.getClassesDirs().from(main.map(sourceSet -> sourceSet.getOutput().getClassesDirs()));
             check.getExternalRuntimeDependencies().set(externalComponents(project));
             check.getPure().set(rules.getPure());
