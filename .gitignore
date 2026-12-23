@@ -10,6 +10,10 @@ build/
 .idea/
 *.iml
 .vscode/
+bin/
+.project
+.classpath
+.settings/
 
 # Local data from running nodes
 data/
