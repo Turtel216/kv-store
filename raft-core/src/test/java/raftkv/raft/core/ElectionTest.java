@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import raftkv.common.SplitMix64;
+import raftkv.raft.core.RaftMessage.AppendRequest;
 import raftkv.raft.core.RaftMessage.VoteReply;
 import raftkv.raft.core.RaftMessage.VoteRequest;
 
@@ -53,17 +54,22 @@ class ElectionTest {
     }
 
     @Test
-    void candidateWithMajorityBecomesLeaderAndAppendsNoOp() {
+    void candidateWithMajorityBecomesLeaderAppendsNoOpAndSendsHeartbeats() {
         RaftState candidate = Fixtures.candidate(4).withLog(log(1, 2));
 
         StepResult result = receive(candidate, N3, new VoteReply(4, 4, false, true));
 
         LogEntry noOp = LogEntry.noOp(3, 4);
+        AppendRequest heartbeat = new AppendRequest(4, 3, 4, List.of(), 0, 0);
         assertAll(
                 () -> assertInstanceOf(Role.Leader.class, result.state().role()),
                 () -> assertEquals(Optional.of(N1), result.state().leaderId()),
                 () -> assertEquals(new LogPosition(4, 3), result.state().log().lastPosition()),
-                () -> assertEquals(List.of(new Action.LeaderChanged(4, N1), new Action.AppendLog(List.of(noOp))),
+                () -> assertEquals(List.of(
+                        new Action.LeaderChanged(4, N1),
+                        new Action.AppendLog(List.of(noOp)),
+                        new Action.Send(N2, heartbeat),
+                        new Action.Send(N3, heartbeat)),
                         result.actions()));
     }
 

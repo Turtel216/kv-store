@@ -1,25 +1,33 @@
 package raftkv.raft.core;
 
 import java.util.List;
-import raftkv.raft.core.Action.AppendLog;
 import raftkv.raft.core.Action.Send;
 import raftkv.raft.core.RaftMessage.VoteReply;
 import raftkv.raft.core.RaftMessage.VoteRequest;
 
-/** Election timeouts, pre-votes and votes: everything that moves a node towards leading a term. */
+/**
+ * Election timeouts, pre-votes and votes: everything that moves a node towards
+ * leading a term.
+ */
 final class Elections {
 
-    private Elections() {}
+    private Elections() {
+    }
 
-    /** A tick for a node that is not leader. When its timer expires, it starts a pre-vote. */
+    /**
+     * A tick for a node that is not leader. When its timer expires, it starts a
+     * pre-vote.
+     */
     static StepResult onTick(RaftState state) {
         RaftState ticked = state.withTimer(state.timer().tick());
         return ticked.timer().expired() ? startPreVote(ticked) : StepResult.of(ticked);
     }
 
     /**
-     * Asks the peers whether they would vote for this node in the next term. The term itself does not change and
-     * nothing is persisted, so a node cut off from the cluster cannot push the term up while it retries.
+     * Asks the peers whether they would vote for this node in the next term. The
+     * term itself does not change and
+     * nothing is persisted, so a node cut off from the cluster cannot push the term
+     * up while it retries.
      */
     static StepResult startPreVote(RaftState state) {
         RaftState preCandidate = state.withRole(new Role.PreCandidate(Votes.self(state.self())))
@@ -28,7 +36,9 @@ final class Elections {
                 .then(Elections::countVotes);
     }
 
-    /** Moves to the next term, votes for itself and asks the peers for their votes. */
+    /**
+     * Moves to the next term, votes for itself and asks the peers for their votes.
+     */
     static StepResult startElection(RaftState state) {
         long term = state.currentTerm() + 1;
         RaftState candidate = state.withHardState(state.hardState().adoptTerm(term).voteFor(state.self()))
@@ -38,19 +48,10 @@ final class Elections {
                 .then(Elections::countVotes);
     }
 
-    /**
-     * Takes the lead of the current term. The no-op entry gives the term an entry of its own, which the leader
-     * needs before it can commit entries from earlier terms or serve reads.
-     */
-    static StepResult becomeLeader(RaftState state) {
-        LogEntry noOp = LogEntry.noOp(state.log().lastIndex() + 1, state.currentTerm());
-        RaftState leader = state.withLog(state.log().append(List.of(noOp))).withRole(new Role.Leader());
-        return StepResult.of(leader, new AppendLog(List.of(noOp)));
-    }
-
     static StepResult onVoteRequest(RaftState state, NodeId candidate, VoteRequest request) {
         boolean granted = request.preVote() ? grantsPreVote(state, request) : grantsVote(state, candidate, request);
-        // Only a real vote is recorded, and it restarts the timer so this node does not compete with the
+        // Only a real vote is recorded, and it restarts the timer so this node does not
+        // compete with the
         // candidate it just voted for. It is not leader contact.
         RaftState next = granted && !request.preVote()
                 ? state.withHardState(state.hardState().voteFor(candidate)).resetElectionTimer()
@@ -63,17 +64,21 @@ final class Elections {
         if (!reply.granted()) {
             return StepResult.of(state);
         }
-        // The echoed request term tells a reply to this round apart from a late reply to an earlier one.
+        // The echoed request term tells a reply to this round apart from a late reply
+        // to an earlier one.
         return switch (state.role()) {
             case Role.PreCandidate(var votes) when reply.preVote() && reply.requestTerm() == state.currentTerm() + 1 ->
-                    countVotes(state.withRole(new Role.PreCandidate(votes.add(voter))));
+                countVotes(state.withRole(new Role.PreCandidate(votes.add(voter))));
             case Role.Candidate(var votes) when !reply.preVote() && reply.requestTerm() == state.currentTerm() ->
-                    countVotes(state.withRole(new Role.Candidate(votes.add(voter))));
-            case Role.Follower _, Role.PreCandidate _, Role.Candidate _, Role.Leader _ -> StepResult.of(state);
+                countVotes(state.withRole(new Role.Candidate(votes.add(voter))));
+            case Role.Follower _,Role.PreCandidate _,Role.Candidate _,Role.Leader _ -> StepResult.of(state);
         };
     }
 
-    /** A real vote: same term, no vote for anyone else yet, and a log at least as up to date as ours. */
+    /**
+     * A real vote: same term, no vote for anyone else yet, and a log at least as up
+     * to date as ours.
+     */
     private static boolean grantsVote(RaftState state, NodeId candidate, VoteRequest request) {
         return request.term() == state.currentTerm()
                 && state.hardState().canVoteFor(candidate)
@@ -81,8 +86,10 @@ final class Elections {
     }
 
     /**
-     * A pre-vote: a later term, a log at least as up to date, and no word from a leader for at least the minimum
-     * election timeout. A leader always refuses, so a node returning from a partition cannot disrupt it.
+     * A pre-vote: a later term, a log at least as up to date, and no word from a
+     * leader for at least the minimum
+     * election timeout. A leader always refuses, so a node returning from a
+     * partition cannot disrupt it.
      */
     private static boolean grantsPreVote(RaftState state, VoteRequest request) {
         return request.term() > state.currentTerm()
@@ -91,13 +98,16 @@ final class Elections {
                 && request.lastLogPosition().isAtLeastAsUpToDateAs(state.log().lastPosition());
     }
 
-    /** Moves on once a majority agrees. A single-node cluster gets there on its own vote. */
+    /**
+     * Moves on once a majority agrees. A single-node cluster gets there on its own
+     * vote.
+     */
     private static StepResult countVotes(RaftState state) {
         int quorum = state.config().quorum();
         return switch (state.role()) {
             case Role.PreCandidate(var votes) when votes.reach(quorum) -> startElection(state);
-            case Role.Candidate(var votes) when votes.reach(quorum) -> becomeLeader(state);
-            case Role.Follower _, Role.PreCandidate _, Role.Candidate _, Role.Leader _ -> StepResult.of(state);
+            case Role.Candidate(var votes) when votes.reach(quorum) -> Leadership.becomeLeader(state);
+            case Role.Follower _,Role.PreCandidate _,Role.Candidate _,Role.Leader _ -> StepResult.of(state);
         };
     }
 

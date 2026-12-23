@@ -4,6 +4,8 @@ import java.util.function.Function;
 import java.util.stream.Stream;
 import raftkv.raft.core.Action.LeaderChanged;
 import raftkv.raft.core.Action.PersistHardState;
+import raftkv.raft.core.RaftMessage.AppendReply;
+import raftkv.raft.core.RaftMessage.AppendRequest;
 import raftkv.raft.core.RaftMessage.VoteReply;
 import raftkv.raft.core.RaftMessage.VoteRequest;
 
@@ -41,7 +43,7 @@ public final class RaftCore {
 
     private static StepResult onTick(RaftState state) {
         return switch (state.role()) {
-            case Role.Leader _ -> StepResult.of(state.withTimer(state.timer().tickAsLeader()));
+            case Role.Leader leader -> Leadership.onTick(state, leader);
             case Role.Follower _,Role.PreCandidate _,Role.Candidate _ -> Elections.onTick(state);
         };
     }
@@ -51,6 +53,9 @@ public final class RaftCore {
         return switch (message) {
             case VoteRequest request -> Elections.onVoteRequest(current, from, request);
             case VoteReply reply -> Elections.onVoteReply(current, from, reply);
+            case AppendRequest request -> Following.onAppendRequest(current, from, request);
+            case AppendReply reply -> Leadership.onAppendReply(current, from, reply);
+
         };
     }
 
