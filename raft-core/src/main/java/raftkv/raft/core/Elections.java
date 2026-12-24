@@ -67,13 +67,25 @@ final class Elections {
         // The echoed request term tells a reply to this round apart from a late reply
         // to an earlier one.
         return switch (state.role()) {
-            case Role.PreCandidate(var votes) when reply.preVote() && reply.requestTerm() == state.currentTerm() + 1 ->
+            case Role.PreCandidate(var votes) when answersPreVote(state, reply) ->
                 countVotes(state.withRole(new Role.PreCandidate(votes.add(voter))));
-            case Role.Candidate(var votes) when !reply.preVote() && reply.requestTerm() == state.currentTerm() ->
+            case Role.Candidate(var votes) when answersVote(state, reply) ->
                 countVotes(state.withRole(new Role.Candidate(votes.add(voter))));
             case Role.Follower _,Role.PreCandidate _,Role.Candidate _,Role.Leader _ -> StepResult.of(state);
         };
     }
+
+        /** A reply to the pre-vote this node is running now. The echoed term tells it apart from a late reply. */
+    private static boolean answersPreVote(RaftState state, VoteReply reply) {
+        return reply.preVote() && reply.requestTerm() == state.currentTerm() + 1;
+    }
+
+    /** A reply to the election this node is running now. The echoed term tells it apart from a late reply. */
+    private static boolean answersVote(RaftState state, VoteReply reply) {
+        return !reply.preVote() && reply.requestTerm() == state.currentTerm();
+    }
+
+
 
     /**
      * A real vote: same term, no vote for anyone else yet, and a log at least as up

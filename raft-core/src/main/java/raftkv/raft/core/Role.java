@@ -6,6 +6,7 @@ import java.util.Optional;
 import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.function.UnaryOperator;
+import java.util.stream.Collectors;
 
 /**
  * What a node is doing right now, together with the state only that role needs.
@@ -48,12 +49,13 @@ public sealed interface Role {
         }
 
         /**
-         * A new leader: it has just heard from every peer, because they voted or are
-         * about to hear from it.
+         * A new leader. Every follower starts fresh, so it has a full election timeout
+         * to hear from a majority.
          */
         public static Leader start(RaftConfig config) {
-            TreeMap<NodeId, FollowerProgress> followers = new TreeMap<>();
-            config.peers().forEach(peer -> followers.put(peer, FollowerProgress.START));
+            SortedMap<NodeId, FollowerProgress> followers = config.peers().stream()
+                    .collect(Collectors.toMap(peer -> peer, _ -> FollowerProgress.START, (first, _) -> first,
+                            TreeMap::new));
             return new Leader(followers, 0, 0);
         }
 
